@@ -1,6 +1,6 @@
 package com.jobaggregator.http.mapper;
 
-import org.jsoup.Jsoup;
+import com.jobaggregator.http.mapper.util.HtmlUtils;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
@@ -10,10 +10,6 @@ public final class HtmlToTextDeserializer extends ValueDeserializer<String> {
 
     @Override
     public String deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
-        String html = p.getString();
-        if (html == null || html.isBlank()) {
-            return html;
-        }
-        return Jsoup.parse(html).text();
+        return HtmlUtils.cleanHtml(p.getString());
     }
 }

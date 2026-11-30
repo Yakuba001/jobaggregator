@@ -3,40 +3,29 @@ package com.jobaggregator.integration;
 import com.jobaggregator.client.RemotiveJobClient;
 import com.jobaggregator.model.JobOffer;
 import com.jobaggregator.model.remotive.RemotiveResponse;
+import com.jobaggregator.server.BaseHttpServer;
 import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 
-import java.io.IOException;
 import java.io.OutputStream;
-import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class RemotiveJobClientIT {
+public class RemotiveJobClientIT extends BaseHttpServer {
 
-    private HttpServer server;
-    private RemotiveJobClient client;
+    private static RemotiveJobClient client;
+    private static HttpServer server;
 
-    @BeforeEach
-    void setUp() throws IOException {
-        server = HttpServer.create(new InetSocketAddress(0), 0);
-        int port = server.getAddress().getPort();
-        client = new RemotiveJobClient("http://localhost:" + port + "/api/remote-jobs");
-    }
-
-    @AfterEach
-    void tearDown() {
-        if (server != null) {
-            server.stop(0);
-        }
+    @BeforeAll
+    static void setUp() {
+        client = new RemotiveJobClient();
+        server = getServer();
     }
 
     @Test
-    void fetchJobsJson_shouldFetchParseAndCleanHtml_whenResponseIsOk() {
+    void fetchJobs_shouldFetchParseAndCleanHtml_whenResponseIsOk() {
         String mockJsonResponse = """
                 {
                   "job-count": 1,
@@ -52,7 +41,6 @@ public class RemotiveJobClientIT {
                   ]
                 }
                 """;
-
         server.createContext("/api/remote-jobs", exchange -> {
             assertThat(exchange.getRequestMethod()).isEqualTo("GET");
             assertThat(exchange.getRequestURI().getQuery()).isEqualTo("search=java+developer");
@@ -64,14 +52,15 @@ public class RemotiveJobClientIT {
                 os.write(responseBytes);
             }
         });
-        server.start();
 
-        RemotiveResponse response = client.fetchJobsJson("java developer").join();
+
+        RemotiveResponse response =
+                client.fetchJobsJson("http://localhost:" + getPort() +
+                        "/api/remote-jobs", "java developer").join();
         List<JobOffer> offers = response.toOffers();
 
         assertThat(offers).hasSize(1);
         JobOffer jobOffer = offers.getFirst();
-        assertThat(jobOffer.source()).isEqualTo("Remotive");
         assertThat(jobOffer.title()).isEqualTo("Backend Developer");
         assertThat(jobOffer.location()).isEqualTo("Worldwide");
         assertThat(jobOffer.description()).isEqualTo("We’re looking for a Back Developer & architect.");

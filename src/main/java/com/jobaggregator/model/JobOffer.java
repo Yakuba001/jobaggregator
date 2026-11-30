@@ -6,7 +6,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public record JobOffer(
-        String source,
         String url,
         String title,
         LocalDateTime publishedAt,
@@ -22,7 +21,6 @@ public record JobOffer(
         String descStr = description == null ? "" : description.substring(0, Math.min(300, description.length()));
         return """
                 ==================================================
-                Source: %s
                 Url: %s
                 Title: %s
                 Date: %s
@@ -30,7 +28,6 @@ public record JobOffer(
                 Description: %s
                 ==================================================
                 """.formatted(
-                source == null ? "" : source,
                 url == null ? "" : url,
                 title == null ? "" : title,
                 dateStr,
