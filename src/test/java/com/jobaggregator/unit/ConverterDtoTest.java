@@ -28,12 +28,10 @@ public class ConverterDtoTest {
 
     @Test
     void toString_shouldReturnCorrectString_whenArgIsSingleObject() {
-        String source = "Single object";
-        JobOffer offer = new JobOffer(source, TEST_URL, TEST_TITLE, TEST_DATE, TEST_LOCATION, TEST_DESCRIPTION);
+        JobOffer offer = new JobOffer(TEST_URL, TEST_TITLE, TEST_DATE, TEST_LOCATION, TEST_DESCRIPTION);
 
         String result = ConverterDto.toString(offer);
 
-        assertThat(result).contains(source);
         assertThat(result).contains(TEST_URL);
         assertThat(result).contains(TEST_TITLE);
         assertThat(result).contains(TEST_FORMATTED_DATE);
@@ -43,16 +41,12 @@ public class ConverterDtoTest {
 
     @Test
     void toString_shouldReturnCorrectString_whenArgIsCollection() {
-        String firstSource = "First object";
-        String secondSource = "Second object";
-        JobOffer first = new JobOffer(firstSource, TEST_URL, TEST_TITLE, TEST_DATE, TEST_LOCATION, TEST_DESCRIPTION);
-        JobOffer second = new JobOffer(secondSource, TEST_URL, TEST_TITLE, TEST_DATE, TEST_LOCATION, TEST_DESCRIPTION);
+        JobOffer first = new JobOffer(TEST_URL, TEST_TITLE, TEST_DATE, TEST_LOCATION, TEST_DESCRIPTION);
+        JobOffer second = new JobOffer(TEST_URL, TEST_TITLE, TEST_DATE, TEST_LOCATION, TEST_DESCRIPTION);
         List<JobOffer> offers = List.of(first, second);
 
         String result = ConverterDto.toString(offers);
 
-        assertThat(result).contains(firstSource);
-        assertThat(result).contains(secondSource);
         assertThat(result).contains(TEST_URL);
         assertThat(result).contains(TEST_TITLE);
         assertThat(result).contains(TEST_FORMATTED_DATE);

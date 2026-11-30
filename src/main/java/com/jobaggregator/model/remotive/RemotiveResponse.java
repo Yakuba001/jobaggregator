@@ -18,7 +18,6 @@ public record RemotiveResponse(List<Job> jobs) implements OfferSource {
         }
         return this.jobs.stream()
                 .map(job -> new JobOffer(
-                        "Remotive",
                         job.url(),
                         job.title(),
                         job.publicationDate(),
