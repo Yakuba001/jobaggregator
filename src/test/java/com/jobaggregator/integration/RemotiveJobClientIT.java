@@ -2,14 +2,16 @@ package com.jobaggregator.integration;
 
 import com.jobaggregator.client.RemotiveJobClient;
 import com.jobaggregator.model.JobOffer;
-import com.jobaggregator.model.remotive.RemotiveResponse;
+import com.jobaggregator.model.remotive.RawResponse;
 import com.jobaggregator.server.BaseHttpServer;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.*;
 
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,25 +28,14 @@ public class RemotiveJobClientIT extends BaseHttpServer {
 
     @Test
     void fetchJobs_shouldFetchParseAndCleanHtml_whenResponseIsOk() {
-        String mockJsonResponse = """
-                {
-                  "job-count": 1,
-                  "jobs": [
-                    {
-                      "id": 2091165,
-                      "url": "https://remotive.com",
-                      "title": "Backend Developer",
-                      "publication_date": "2026-10-29T18:22:41",
-                      "candidate_required_location": "Worldwide",
-                      "description": "<p>We\\u2019re looking for a <strong>Back Developer</strong> &amp; architect.</p>"
-                    }
-                  ]
-                }
-                """;
+        String mockJsonResponse = loadJson("remotive.json");
+
+        List<String> receivedQueries = new ArrayList<>();
         server.createContext("/api/remote-jobs", exchange -> {
             assertThat(exchange.getRequestMethod()).isEqualTo("GET");
-            assertThat(exchange.getRequestURI().getQuery()).isEqualTo("search=java+developer");
             assertThat(exchange.getRequestHeaders().getFirst("Accept")).isEqualTo("application/json");
+            receivedQueries.add(exchange.getRequestURI().getQuery());
+
             byte[] responseBytes = mockJsonResponse.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
             exchange.sendResponseHeaders(200, responseBytes.length);
@@ -53,13 +44,20 @@ public class RemotiveJobClientIT extends BaseHttpServer {
             }
         });
 
+        List<RawResponse> responses = client.fetchJobsJson(
+                        "http://localhost:" + getPort() + "/api/remote-jobs",
+                        List.of("Java", "Developer")
+                ).stream()
+                .map(CompletableFuture::join)
+                .toList();
 
-        RemotiveResponse response =
-                client.fetchJobsJson("http://localhost:" + getPort() +
-                        "/api/remote-jobs", "java developer").join();
-        List<JobOffer> offers = response.toOffers();
+        List<JobOffer> offers = responses.stream()
+                .flatMap(rawResponse -> rawResponse.toOffers().stream())
+                .toList();
 
-        assertThat(offers).hasSize(1);
+        assertThat(receivedQueries).containsExactlyInAnyOrder("search=Java", "search=Developer");
+        assertThat(offers).hasSize(2);
+
         JobOffer jobOffer = offers.getFirst();
         assertThat(jobOffer.title()).isEqualTo("Backend Developer");
         assertThat(jobOffer.location()).isEqualTo("Worldwide");

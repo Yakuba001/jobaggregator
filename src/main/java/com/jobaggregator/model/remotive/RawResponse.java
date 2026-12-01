@@ -9,7 +9,7 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record RemotiveResponse(List<Job> jobs) implements OfferSource {
+public record RawResponse(List<Job> jobs) implements OfferSource {
 
     @Override
     public List<JobOffer> toOffers() {
