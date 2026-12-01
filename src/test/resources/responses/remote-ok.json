@@ -1,0 +1,26 @@
+[
+  {
+    "last_updated": 1796013638,
+    "legal": "API Terms of Service: Please link back to Remote OK"
+  },
+  {
+    "id": "1138346",
+    "date": "2026-11-29T04:40:42+00:00",
+    "company": "Tomra",
+    "position": "Java Backend Developer",
+    "tags": ["java", "spring", "backend"],
+    "location": "Worldwide",
+    "url": "https://remoteok.com",
+    "description": "<p>We\u2019re looking for a <strong>Java Developer</strong> &amp; architect.</p>"
+  },
+  {
+    "id": "1138347",
+    "date": "2026-11-29T05:00:00+00:00",
+    "company": "OtherCorp",
+    "position": "Sales Manager",
+    "tags": ["sales", "marketing"],
+    "location": "US Only",
+    "url": "https://remoteok.com",
+    "description": "<p>Not a tech role.</p>"
+  }
+]

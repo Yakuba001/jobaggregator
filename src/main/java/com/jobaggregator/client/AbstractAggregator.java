@@ -2,7 +2,7 @@ package com.jobaggregator.client;
 
 import com.jobaggregator.http.HttpClientProvider;
 import com.jobaggregator.http.mapper.ObjectMapperProvider;
-import com.jobaggregator.model.remotive.RemotiveResponse;
+import com.jobaggregator.model.remotive.RawResponse;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -14,6 +14,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public abstract class AbstractAggregator {
@@ -22,26 +23,29 @@ public abstract class AbstractAggregator {
     final ObjectMapper mapper;
     private static final int MAX_BYTES = 10 * 1024 * 1024;
 
-    AbstractAggregator() {
+    protected AbstractAggregator() {
         this.client = HttpClientProvider.getClient();
         this.mapper = ObjectMapperProvider.getMapper();
     }
 
-    CompletableFuture<RemotiveResponse> fetchJobs(URI uri) {
-        HttpRequest request = defaultRequest(uri);
-
-        return client.sendAsync(request, ofLimitedString()).thenApply(response -> {
-            if (response.statusCode() == 200) {
-                try {
-                    return fetchLogic(response.body());
-                } catch (JacksonException e) {
-                    throw new RuntimeException("Failed deserialization", e);
-                }
-            } else throw new RuntimeException("Failed, response code:" + response.statusCode());
-        });
+    protected List<CompletableFuture<RawResponse>> fetchJobs(List<URI> uris) {
+        return uris.stream()
+                .map(uri -> {
+                    HttpRequest request = defaultRequest(uri);
+                    return client.sendAsync(request, ofLimitedString())
+                            .thenApply(response -> {
+                                if (response.statusCode() == 200) {
+                                    try {
+                                        return mappingLogic(response.body());
+                                    } catch (JacksonException e) {
+                                        throw new RuntimeException("Failed deserialization", e);
+                                    }
+                                } else throw new RuntimeException("Failed, response code:" + response.statusCode());
+                            });
+                }).toList();
     }
 
-    abstract RemotiveResponse fetchLogic(String responseBody);
+    abstract RawResponse mappingLogic(String responseBody);
 
     private HttpRequest defaultRequest(URI uri) {
         return HttpRequest.newBuilder(uri)
@@ -69,7 +73,7 @@ public abstract class AbstractAggregator {
         );
     }
 
-    LocalDateTime parseDate(String date, Long epoch) {
+    protected LocalDateTime parseDate(String date, Long epoch) {
         if (!date.isBlank()) {
             try {
                 return OffsetDateTime.parse(date).toLocalDateTime();

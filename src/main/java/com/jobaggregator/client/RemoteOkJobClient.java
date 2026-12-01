@@ -1,7 +1,7 @@
 package com.jobaggregator.client;
 
 import com.jobaggregator.http.mapper.util.HtmlUtils;
-import com.jobaggregator.model.remotive.RemotiveResponse;
+import com.jobaggregator.model.remotive.RawResponse;
 import tools.jackson.databind.JsonNode;
 
 import java.net.URI;
@@ -10,17 +10,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public final class RemoteOkJobClient extends AbstractAggregator {
+public final class RemoteOkJobClient extends AbstractAggregator implements JobClient {
 
-    public CompletableFuture<RemotiveResponse> fetchJobsJson(String url) {
-        URI uri = URI.create(url);
+    @Override
+    public boolean supports(String url) {
+        return url != null && url.startsWith("https://remoteok.com/api");
+    }
+
+    @Override
+    public List<CompletableFuture<RawResponse>> fetchJobsJson(String url, List<String> params) {
+        List<URI> uri = List.of(URI.create(url));
         return fetchJobs(uri);
     }
 
     @Override
-    RemotiveResponse fetchLogic(String responseBody) {
+    RawResponse mappingLogic(String responseBody) {
         JsonNode root = mapper.readTree(responseBody);
-        List<RemotiveResponse.Job> jobList = new ArrayList<>();
+        List<RawResponse.Job> jobList = new ArrayList<>();
         for (int i = 1; i < root.size(); i++) {
             JsonNode jobNode = root.get(i);
             String title = jobNode.path("position").asString().toLowerCase();
@@ -28,7 +34,7 @@ public final class RemoteOkJobClient extends AbstractAggregator {
             LocalDateTime date = parseDate(jobNode.path("date").asString(),
                     jobNode.path("epoch").asLong());
             if (title.contains("java") || tags.contains("java")) {
-                RemotiveResponse.Job job = new RemotiveResponse.Job(
+                RawResponse.Job job = new RawResponse.Job(
                         jobNode.path("url").asString(),
                         jobNode.path("position").asString(),
                         date,
@@ -38,6 +44,6 @@ public final class RemoteOkJobClient extends AbstractAggregator {
                 jobList.add(job);
             }
         }
-        return new RemotiveResponse(jobList);
+        return new RawResponse(jobList);
     }
 }
