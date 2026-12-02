@@ -1,5 +1,6 @@
 package com.jobaggregator.http;
 
+import java.net.CookieManager;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.concurrent.ExecutorService;
@@ -15,6 +16,7 @@ public final class HttpClientProvider {
         CLIENT = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NORMAL)
+                .cookieHandler(new CookieManager())
                 .executor(EXECUTOR)
                 .build();
     }

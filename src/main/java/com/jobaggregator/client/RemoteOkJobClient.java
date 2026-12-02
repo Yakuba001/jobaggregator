@@ -24,7 +24,7 @@ public final class RemoteOkJobClient extends AbstractAggregator implements JobCl
     }
 
     @Override
-    RawResponse mappingLogic(String responseBody) {
+    protected RawResponse mappingLogic(String responseBody) {
         JsonNode root = mapper.readTree(responseBody);
         List<RawResponse.Job> jobList = new ArrayList<>();
         for (int i = 1; i < root.size(); i++) {
