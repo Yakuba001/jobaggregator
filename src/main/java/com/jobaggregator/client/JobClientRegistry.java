@@ -6,7 +6,11 @@ import java.util.stream.Collectors;
 
 public final class JobClientRegistry {
 
-    private static final List<JobClient> clients = List.of(new RemotiveJobClient(), new RemoteOkJobClient());
+    private static final List<JobClient> clients = List.of(
+            new RemotiveJobClient(),
+            new RemoteOkJobClient(),
+            new DouJobClient()
+    );
 
     public static JobClient getClient(String url) {
         return clients.stream()

@@ -3,7 +3,6 @@ package com.jobaggregator.client;
 import com.jobaggregator.http.HttpClientProvider;
 import com.jobaggregator.http.mapper.ObjectMapperProvider;
 import com.jobaggregator.model.remotive.RawResponse;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -35,28 +34,29 @@ public abstract class AbstractAggregator {
                     return client.sendAsync(request, ofLimitedString())
                             .thenApply(response -> {
                                 if (response.statusCode() == 200) {
-                                    try {
-                                        return mappingLogic(response.body());
-                                    } catch (JacksonException e) {
-                                        throw new RuntimeException("Failed deserialization", e);
-                                    }
+                                    return mappingLogic(response.body());
                                 } else throw new RuntimeException("Failed, response code:" + response.statusCode());
                             });
                 }).toList();
     }
 
-    abstract RawResponse mappingLogic(String responseBody);
+    protected abstract RawResponse mappingLogic(String responseBody);
 
-    private HttpRequest defaultRequest(URI uri) {
+    protected HttpRequest.Builder defaultRequestBuilder(URI uri) {
         return HttpRequest.newBuilder(uri)
                 .timeout(Duration.ofSeconds(10))
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+    }
+
+    private HttpRequest defaultRequest(URI uri) {
+        return defaultRequestBuilder(uri)
                 .header("Accept", "application/json")
-                .header("User-Agent", "JavaJobAggregator")
                 .GET()
                 .build();
     }
 
-    private HttpResponse.BodyHandler<String> ofLimitedString() {
+    protected HttpResponse.BodyHandler<String> ofLimitedString() {
         return _ -> HttpResponse.BodySubscribers.mapping(
                 HttpResponse.BodySubscribers.ofInputStream(),
                 is -> {
@@ -77,11 +77,10 @@ public abstract class AbstractAggregator {
         if (!date.isBlank()) {
             try {
                 return OffsetDateTime.parse(date).toLocalDateTime();
-            } catch (DateTimeParseException e) {
-                if (epoch > 0) {
-                    return LocalDateTime.ofInstant(Instant.ofEpochSecond(epoch), ZoneOffset.UTC);
-                }
-            }
+            } catch (DateTimeParseException ignored) {}
+        }
+        if (epoch != null && epoch > 0) {
+            return LocalDateTime.ofInstant(Instant.ofEpochSecond(epoch), ZoneOffset.UTC);
         }
         return LocalDateTime.of(1970, Month.NOVEMBER, 30, 0, 0, 0);
     }

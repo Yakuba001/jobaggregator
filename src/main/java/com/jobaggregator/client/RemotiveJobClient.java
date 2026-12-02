@@ -24,7 +24,7 @@ public final class RemotiveJobClient extends AbstractAggregator implements JobCl
     }
 
     @Override
-    RawResponse mappingLogic(String responseBody) {
+    protected RawResponse mappingLogic(String responseBody) {
         return mapper.readValue(responseBody, RawResponse.class);
     }
 }
