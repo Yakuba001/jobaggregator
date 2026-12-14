@@ -1,50 +1,50 @@
 # Job Aggregator
 
-Асинхронный CLI-агрегатор IT-вакансий на Java, собирающий и нормализующий предложения с нескольких площадок в единый формат[cite: 1, 2, 4, 9].
+An asynchronous CLI aggregator for IT job listings in Java that collects and normalizes offers from multiple platforms into a unified format.
 
-## Стек и требования
+## Stack and Requirements
 
-* **Java 21+** (используются Virtual Threads, Record-классы, Pattern Matching в `switch`, `SequencedCollection`)[cite: 1, 4, 8, 10, 21]
-* **HTTP-клиент:** стандартный `java.net.http.HttpClient`[cite: 10]
-* **Парсинг:** Jackson 3 (`tools.jackson.databind`), Jsoup (HTML-скрейпинг и очистка тегов)[cite: 11, 13, 18]
-* **Тестирование:** JUnit 5, AssertJ, встроенный `com.sun.net.httpserver.HttpServer`[cite: 20, 21, 22]
+* **Java 21+** (uses Virtual Threads, Record classes, Pattern Matching in `switch`, `SequencedCollection`)
+* **HTTP Client:** standard `java.net.http.HttpClient`
+* **Parsing:** Jackson 3 (`tools.jackson.databind`), Jsoup (HTML scraping and tag cleanup)
+* **Testing:** JUnit 5, AssertJ, built-in `com.sun.net.httpserver.HttpServer`
 
-## Поддерживаемые источники
+## Supported Sources
 
-| Источник | Механизм сбора | Особенности реализации |
+| Source | Collection Mechanism | Implementation Details |
 | :--- | :--- | :--- |
-| **Remotive** | REST API (`GET /api/remote-jobs?search=...`) | Десериализация JSON, очистка HTML-описаний через кастомный `HtmlToTextDeserializer`[cite: 5, 12, 14] |
-| **RemoteOK** | REST API (`GET /api`) | Пропуск мета-объекта (индекс `0`), фильтрация по ключевым словам и тегам[cite: 15] |
-| **DOU.ua** | HTML + XHR пагинация (`POST /vacancies/xhr-load/`) | Извлечение `csrftoken` из cookie, джиттер между запросами (`1500 мс ± 50%`), парсинг локализованных дат[cite: 18] |
+| **Remotive** | REST API (`GET /api/remote-jobs?search=...`) | JSON deserialization, HTML description cleanup via custom `HtmlToTextDeserializer` |
+| **RemoteOK** | REST API (`GET /api`) | Skipping meta-object (index `0`), filtering by keywords and tags |
+| **DOU.ua** | HTML + XHR pagination (`POST /vacancies/xhr-load/`) | Extracting `csrftoken` from cookie, jitter between requests (`1500 ms ± 50%`), parsing localized dates |
 
-## Архитектура проекта
+## Project Architecture
 
 ```text
 com.jobaggregator
-├── Main.java                       # Точка входа, инициализация поиска и корректный shutdown ресурсов
+├── Main.java                       # Entry point, search initialization, and graceful resource shutdown
 ├── input/
-│   └── UrlAggregator.java          # Реестр базовых URL провайдеров[cite: 9]
+│   └── UrlAggregator.java          # Registry of provider base URLs
 ├── client/
-│   ├── JobClient.java              # Контракт клиента (supports + fetchJobsJson)[cite: 17]
-│   ├── JobClientRegistry.java      # Маршрутизация URL -> конкретный клиент[cite: 16]
-│   ├── AbstractAggregator.java     # Базовый HTTP-клиент, защита от OOM (лимит 10 МБ на ответ), парсинг дат
-│   ├── RemotiveJobClient.java      # Клиент Remotive[cite: 14]
-│   ├── RemoteOkJobClient.java      # Клиент RemoteOK[cite: 15]
-│   └── DouJobClient.java           # Скрейпер DOU с поддержкой CSRF и XHR-пагинации[cite: 18]
+│   ├── JobClient.java              # Client contract (supports + fetchJobsJson)
+│   ├── JobClientRegistry.java      # Routing URL -> specific client
+│   ├── AbstractAggregator.java     # Base HTTP client, OOM protection (10 MB response limit), date parsing
+│   ├── RemotiveJobClient.java      # Remotive client
+│   ├── RemoteOkJobClient.java      # RemoteOK client
+│   └── DouJobClient.java           # DOU scraper with CSRF support and XHR pagination
 ├── http/
-│   ├── HttpClientProvider.java     # Singleton HttpClient на виртуальных потоках с CookieManager[cite: 10]
+│   ├── HttpClientProvider.java     # Singleton HttpClient on virtual threads with CookieManager
 │   └── mapper/
-│       ├── ObjectMapperProvider.java   # Конфигурация Jackson JsonMapper[cite: 11]
-│       ├── HtmlToTextDeserializer.java # Десериализатор HTML -> Plain Text[cite: 12]
-│       └── util/HtmlUtils.java         # Обертка над Jsoup для очистки разметки[cite: 13]
+│       ├── ObjectMapperProvider.java   # Jackson JsonMapper configuration
+│       ├── HtmlToTextDeserializer.java # HTML -> Plain Text deserializer
+│       └── util/HtmlUtils.java         # Wrapper over Jsoup for markup cleanup
 ├── model/
-│   ├── JobOffer.java               # Унифицированная модель вакансии (record) с форматированием вывода[cite: 4]
-│   ├── remotive/RawResponse.java   # Промежуточный DTO ответов и маппинг в JobOffer[cite: 5]
+│   ├── JobOffer.java               # Unified job offer model (record) with output formatting
+│   ├── remotive/RawResponse.java   # Intermediate response DTOs and mapping to JobOffer
 │   └── mapper/
-│       ├── OfferSource.java        # Контракт преобразования сырых данных в List<JobOffer>[cite: 6]
-│       ├── Formattable.java        # Контракт текстового представления[cite: 7]
-│       └── ConverterDto.java         # Рекурсивный конвертер коллекций и DTO в строку[cite: 8]
+│       ├── OfferSource.java        # Contract for transforming raw data into List<JobOffer>
+│       ├── Formattable.java        # Text representation contract
+│       └── ConverterDto.java         # Recursive converter of collections and DTOs to string
 ├── service/
-│   └── JobService.java             # Оркестрация асинхронных запросов через CompletableFuture[cite: 2]
+│   └── JobService.java             # Orchestration of asynchronous requests via CompletableFuture
 └── output/
-    └── ConsolePrinter.java         # Потокобезопасный вывод результатов в UTF-8[cite: 3]
+    └── ConsolePrinter.java         # Thread-safe output of results in UTF-8
