@@ -71,7 +71,7 @@ Run the container:
 Open your browser and go to:
 
 ```text
-http://localhost:8080/
+  http://localhost:8080/
 ```
 
 ### Option 2: Run Locally with Gradle
