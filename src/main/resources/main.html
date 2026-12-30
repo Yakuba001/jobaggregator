@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Search</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f8; max-width: 850px; margin: 30px auto; padding: 0 15px; color: #222; }
+
+        .top-panel { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; color: #111; letter-spacing: -0.5px; }
+        .brand-icon { background: #16a34a; color: #fff; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+        .stop-form { margin: 0; }
+
+        .btn { width: 120px; height: 44px; font-size: 15px; font-weight: 600; color: #fff; border: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s; flex-shrink: 0; }
+        .btn-primary { background: #0066cc; }
+        .btn-primary:hover { background: #0052a3; }
+        .btn-stop { background: #dc3545; }
+        .btn-stop:hover { background: #b02a37; }
+
+        .search-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .search-form { display: flex; gap: 10px; margin-bottom: 14px; }
+        input { flex: 1; height: 44px; box-sizing: border-box; padding: 0 14px; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; transition: border-color 0.15s; background: #f8fafc; }
+        input:focus { border-color: #0066cc; background: #fff; }
+
+        .results-bar { padding-top: 12px; border-top: 1px solid #f1f5f9; }
+        .results-title { font-size: 15px; font-weight: 600; color: #475569; margin: 0; }
+
+        .card { background: #fff; padding: 20px; border-radius: 10px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.07); cursor: pointer; transition: box-shadow 0.15s; }
+        .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+        .card h2 { margin: 0 0 8px; font-size: 19px; }
+        .card a { color: #0066cc; text-decoration: none; }
+        .card a:hover { text-decoration: underline; }
+        .meta { color: #666; font-size: 13px; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap; }
+        .desc { color: #333; font-size: 14px; line-height: 1.6; margin: 0; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .card.expanded .desc { -webkit-line-clamp: unset; display: block; }
+    </style>
+</head>
+<body>
+<div class="top-panel">
+    <div class="header">
+        <div class="brand">
+            <span class="brand-icon">✔</span>
+            <span>Job-aggregator</span>
+        </div>
+    </div>
+
+    <div class="search-row">
+        <input type="text" form="searchForm" name="q" value="{{QUERY}}" aria-label="Search positions" placeholder="Enter positions, e.g. Java, Python" autofocus>
+        <form class="stop-form" method="POST" action="/shutdown">
+            <button type="submit" class="btn btn-stop">Stop Server</button>
+        </form>
+    </div>
+
+    <form id="searchForm" class="search-form" method="GET" action="/">
+        <input type="text" name="location" value="{{LOCATION}}" aria-label="Location" placeholder="Enter location, e.g. Remote, Kyiv">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+
+    <div class="results-bar">
+        <h3 class="results-title">Found positions: {{COUNT}}</h3>
+    </div>
+</div>
+
+{{CARDS}}
+
+<template><div class="card expanded"><div class="meta"></div><p class="desc"></p></div></template>
+
+<script>
+    document.getElementById('searchForm').addEventListener('submit', () => {
+        ['q', 'location'].forEach(name => {
+            const input = document.querySelector(`input[name="${name}"]`);
+            input.value = input.value
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean)
+                .join(', ');
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('a') || window.getSelection().toString().length > 0) return;
+        const card = e.target.closest('.card');
+        if (card) card.classList.toggle('expanded');
+    });
+</script>
+</body>
+</html>
